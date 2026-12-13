@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Karatina University — 3D Academic Registry & NLP Advisor (Case Study B7)</title>
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { margin: 0; overflow: hidden; background: #070d19; color: #e2e8f0; }
+
+    #kiosk-console {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(940px, 95vw);
+      background: rgba(10, 18, 36, 0.94);
+      border: 1px solid #38bdf8;
+      border-radius: 12px;
+      padding: 14px 18px;
+      z-index: 1000;
+      box-shadow: 0 10px 35px rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(8px);
+    }
+
+    .console-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 12px;
+      color: #7dd3fc;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    #student-query {
+      flex: 1;
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid #1e3a8a;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 14px;
+      outline: none;
+    }
+    #student-query:focus { border-color: #38bdf8; }
+
+    button {
+      padding: 10px 16px;
+      border-radius: 8px;
+      border: none;
+      background: #0284c7;
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 13px;
+      transition: background 0.15s;
+    }
+    button:hover { background: #0369a1; }
+    button.secondary { background: #1e293b; border: 1px solid #334155; color: #cbd5e1; }
+    button.secondary:hover { background: #334155; }
+
+    .preset-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .preset-chip {
+      font-size: 11px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: #172554;
+      color: #93c5fd;
+      border: 1px solid #1d4ed8;
+      cursor: pointer;
+    }
+    .preset-chip:hover { background: #1e40af; color: #fff; }
+
+    #why-how-panel {
+      display: none;
+      margin-top: 10px;
+      padding: 10px 12px;
+      background: #091122;
+      border-left: 4px solid #22c55e;
+      border-radius: 6px;
+      font-size: 12.5px;
+      line-height: 1.45;
+    }
+    #why-how-panel strong { color: #38bdf8; }
+    .clause-badge {
+      display: inline-block;
+      background: #1e3a8a;
+      color: #bae6fd;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-family: monospace;
+      font-size: 11.5px;
+      margin-top: 4px;
+    }
+
+    #legend {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      background: rgba(10, 18, 36, 0.88);
+      border: 1px solid #1e3a8a;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 11.5px;
+      z-index: 999;
+    }
+    .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+  </style>
+</head>
+<body>
+
+  <div id="legend">
+    <div style="font-weight:700; color:#7dd3fc; margin-bottom:5px;">3D Prerequisite Tree Legend</div>
+    <div><span class="dot" style="background:#0284c7;"></span>Default / Foundation Unit</div>
+    <div><span class="dot" style="background:#f59e0b;"></span>Queried Target Unit</div>
+    <div><span class="dot" style="background:#16a34a;"></span>Satisfied / Passed Prerequisite</div>
+    <div><span class="dot" style="background:#dc2626;"></span>Failed / Blocked Prerequisite</div>
+  </div>
+
+  <div id="kiosk-console">
+    <div class="console-header">
+      <span>Karatina University • Academic Registry NLP Advisor (Case Study B7)</span>
+      <span>Client-Side ES6+ NLP + Backward-Chaining XAI</span>
+    </div>
+    <div class="input-row">
+      <input
+        id="student-query"
+        type="text"
+        placeholder="Ask in English, Kiswahili, or Sheng (e.g., Can I take COM 316? I got 2.3 last semester and failed COM 215)"
+      />
+      <button id="ask-btn" type="button">Analyze &amp; Infer</button>
+      <button id="toggle-why-btn" type="button" class="secondary">WHY / HOW</button>
+    </div>
+
+    <div class="preset-bar">
+      <span class="preset-chip" data-q="Can I take COM 316? I got 2.3 last semester and failed COM 215">Blocked Prereq (COM 316)</span>
+      <span class="preset-chip" data-q="Nataka kusoma COM 316, nimepita COM 215 na COM 216 na GPA 3.1">Kiswahili Eligible (COM 316)</span>
+      <span class="preset-chip" data-q="Manze nilifail unit moja na 35 marks, naweza fanya supplementary exam?">Sheng Supp (35%)</span>
+      <span class="preset-chip" data-q="I missed my regular exam because I was sick in hospital and reported within 5 days for a special exam">Special Exam vs Retake Conflict</span>
+      <span class="preset-chip" data-q="I missed my exam and applied for a special exam late after 20 days even though I was sick">Late Special Exam Conflict</span>
+      <span class="preset-chip" data-q="Can I take academic leave for 2 semesters and carry over my credits?">Academic Leave</span>
+      <span class="preset-chip" data-q="Can I transfer credits with Grade B from an accredited university?">Credit Transfer</span>
+    </div>
+
+    <div id="why-how-panel"></div>
+  </div>
+
+  <a-scene background="color: #070d19" cursor="rayOrigin: mouse" raycaster="objects: .clickable">
+    <a-entity light="type: ambient; color: #cbd5e1; intensity: 0.85"></a-entity>
+    <a-entity light="type: directional; color: #38bdf8; intensity: 0.9" position="-3 6 4"></a-entity>
+    <a-plane position="0 -1.2 -5" rotation="-90 0 0" width="24" height="16" color="#0b1528" material="wireframe: true; opacity: 0.35"></a-plane>
+
+    <a-entity position="0 1.4 2.4">
+      <a-camera look-controls="enabled: true" wasd-controls="enabled: true"></a-camera>
+    </a-entity>
+
+    <a-entity id="spatial-alert-entity" position="0 3.7 -5" spatial-alert>
+      <a-plane width="9.6" height="0.9" color="#0f172a" material="opacity: 0.92; shader: flat"></a-plane>
+      <a-text
+        id="spatial-alert-text"
+        value="READY: Click any 3D course node or enter an academic regulation query below."
+        align="center"
+        color="#38bdf8"
+        width="9.0"
+        position="0 0 0.02">
+      </a-text>
+    </a-entity>
+
+    <a-entity id="prereq-tree-container"></a-entity>
+
+    <a-entity id="xai-hud" position="5.4 1.65 -3.7" rotation="0 -28 0">
+      <a-plane width="4.4" height="4.3" color="#091326" material="opacity: 0.94; shader: flat"></a-plane>
+      <a-plane width="4.44" height="4.34" position="0 0 -0.01" color="#38bdf8" material="wireframe: true"></a-plane>
+
+      <a-text
+        value="3D EXPLAINABLE NLP & REASONING HUD (XAI)"
+        color="#38bdf8"
+        align="center"
+        width="4.1"
+        position="0 1.92 0.02">
+      </a-text>
+
+      <a-text
+        id="xai-tokens-text"
+        value="1. TOKENS & POS:\nWaiting for input..."
+        color="#e2e8f0"
+        align="left"
+        anchor="left"
+        baseline="top"
+        width="4.0"
+        wrap-count="46"
+        position="-2.05 1.65 0.02">
+      </a-text>
+
+      <a-text
+        id="xai-ner-text"
+        value="2. NER EXTRACTIONS:\nNone"
+        color="#fde047"
+        align="left"
+        anchor="left"
+        baseline="top"
+        width="4.0"
+        wrap-count="46"
+        position="-2.05 0.72 0.02">
+      </a-text>
+
+      <a-text
+        id="xai-rules-text"
+        value="3. FIRED RULE CHAIN & CONFLICT LOG:\nNone"
+        color="#86efac"
+        align="left"
+        anchor="left"
+        baseline="top"
+        width="4.0"
+        wrap-count="46"
+        position="-2.05 -0.15 0.02">
+      </a-text>
+
+      <a-text
+        id="xai-cf-text"
+        value="4. CERTAINTY & HANDBOOK CLAUSE:\nCF: -- | Clause: --"
+        color="#f472b6"
+        align="left"
+        anchor="left"
+        baseline="top"
+        width="4.0"
+        wrap-count="46"
+        position="-2.05 -1.35 0.02">
+      </a-text>
+    </a-entity>
+
+    <a-entity id="kiosk-root"></a-entity>
+  </a-scene>
+
+  <script type="module">
+    import { NLPEngine } from './NLPEngine.js';
+    import { InferenceEngine } from './InferenceEngine.js';
+
+    const fallbackKB = {
+      courseGraph: {
+        'COM 101': { title: 'Intro to Computing', level: 1, prereqs: [], position: '-4 2.6 -5' },
+        'COM 102': { title: 'Structured Programming', level: 1, prereqs: [], position: '0 2.6 -5' },
+        'MAT 111': { title: 'Discrete Math', level: 1, prereqs: [], position: '4 2.6 -5' },
+        'COM 215': { title: 'Data Structures', level: 2, prereqs: ['COM 102', 'MAT 111'], position: '-2.5 1.4 -5' },
+        'COM 216': { title: 'Database Systems', level: 2, prereqs: ['COM 101', 'COM 102'], position: '2.5 1.4 -5' },
+        'COM 316': { title: 'NLP & AI', level: 3, prereqs: ['COM 215', 'COM 216'], position: '0 0.2 -5' },
+        'COM 320': { title: 'Software Eng Project', level: 3, prereqs: ['COM 216'], position: '4.2 0.2 -5' }
+      },
+      rules: []
+    };
+
+    let kbData = fallbackKB;
+    let loadError = null;
+
+    try {
+      const kbResponse = await fetch('./kb.json');
+      if (!kbResponse.ok) {
+        throw new Error(`HTTP ${kbResponse.status} loading kb.json`);
+      }
+      kbData = await kbResponse.json();
+    } catch (err) {
+      loadError = err.message || String(err);
+      console.error('Failed to load kb.json:', err);
+    }
+
+    const nlpEngine = new NLPEngine();
+    const inferenceEngine = new InferenceEngine(kbData);
+    window.advisorSystem = { nlpEngine, inferenceEngine, kbData };
+
+    if (!AFRAME.components['prereq-node']) {
+      AFRAME.registerComponent('prereq-node', {
+        schema: {
+          code: { type: 'string' },
+          title: { type: 'string' },
+          status: { type: 'string', default: 'default' }
+        },
+        init() {
+          this.el.classList.add('clickable');
+          this.el.addEventListener('click', () => {
+            const query = `Can I register for ${this.data.code}?`;
+            document.getElementById('student-query').value = query;
+            const kioskEl = document.getElementById('kiosk-root');
+            if (kioskEl && kioskEl.components['nlp-kiosk']) {
+              kioskEl.components['nlp-kiosk'].processQuery(query);
+            }
+          });
+        },
+        update() {
+          const colorMap = {
+            default: '#0284c7',
+            target: '#f59e0b',
+            satisfied: '#16a34a',
+            passed: '#16a34a',
+            failed: '#dc2626',
+            blocked: '#dc2626'
+          };
+          const mesh = this.el.querySelector('.node-mesh');
+          if (mesh) mesh.setAttribute('color', colorMap[this.data.status] || '#0284c7');
+        }
+      });
+    }
+
+    if (!AFRAME.components['spatial-alert']) {
+      AFRAME.registerComponent('spatial-alert', {
+        schema: {
+          message: { type: 'string', default: '' },
+          severity: { type: 'string', default: 'info' }
+        },
+        update() {
+          if (!this.data.message) return;
+          const textEl = document.getElementById('spatial-alert-text');
+          const colorMap = {
+            approve: '#4ade80',
+            block: '#f87171',
+            warn: '#facc15',
+            info: '#38bdf8'
+          };
+          if (textEl) {
+            textEl.setAttribute('color', colorMap[this.data.severity] || '#38bdf8');
+            textEl.setAttribute('value', this.data.message);
+          }
+        }
+      });
+    }
+
+    if (!AFRAME.components['nlp-kiosk']) {
+      AFRAME.registerComponent('nlp-kiosk', {
+        init() {
+          this.renderCourseTree();
+          this.bindUI();
+          if (loadError) {
+            document.getElementById('spatial-alert-entity').setAttribute('spatial-alert', {
+              message: `KB Load Warning (${loadError}) — using fallback graph. Check kb.json syntax.`,
+              severity: 'warn'
+            });
+          }
+        },
+
+        renderCourseTree() {
+          const container = document.getElementById('prereq-tree-container');
+          if (!container) return;
+          container.innerHTML = '';
+          const graph = kbData.courseGraph || {};
+
+          Object.entries(graph).forEach(([courseCode, info]) => {
+            const [x2, y2, z2] = info.position.split(' ').map(Number);
+            (info.prereqs || []).forEach((prereqCode) => {
+              if (!graph[prereqCode]) return;
+              const [x1, y1, z1] = graph[prereqCode].position.split(' ').map(Number);
+              const line = document.createElement('a-entity');
+              line.setAttribute('line', {
+                start: `${x1} ${y1} ${z1}`,
+                end: `${x2} ${y2} ${z2}`,
+                color: '#475569'
+              });
+              line.setAttribute('data-edge', `${prereqCode}->${courseCode}`);
+              container.appendChild(line);
+            });
+          });
+
+          Object.entries(graph).forEach(([courseCode, info]) => {
+            const nodeWrap = document.createElement('a-entity');
+            nodeWrap.setAttribute('id', `node-${courseCode.replace(/\s+/g, '-')}`);
+            nodeWrap.setAttribute('position', info.position);
+            nodeWrap.setAttribute('prereq-node', `code: ${courseCode}; title: ${info.title}; status: default`);
+
+            const box = document.createElement('a-box');
+            box.setAttribute('class', 'node-mesh clickable');
+            box.setAttribute('width', '1.85');
+            box.setAttribute('height', '0.62');
+            box.setAttribute('depth', '0.35');
+            box.setAttribute('color', '#0284c7');
+
+            const label = document.createElement('a-text');
+            label.setAttribute('value', `${courseCode}\n${info.title}`);
+            label.setAttribute('align', 'center');
+            label.setAttribute('color', '#ffffff');
+            label.setAttribute('width', '2.5');
+            label.setAttribute('position', '0 0 0.2');
+
+            nodeWrap.appendChild(box);
+            nodeWrap.appendChild(label);
+            container.appendChild(nodeWrap);
+          });
+        },
+
+        bindUI() {
+          const inputEl = document.getElementById('student-query');
+          const askBtn = document.getElementById('ask-btn');
+          const whyBtn = document.getElementById('toggle-why-btn');
+          const whyPanel = document.getElementById('why-how-panel');
+
+          const runCurrent = () => this.processQuery(inputEl.value);
+
+          askBtn.addEventListener('click', runCurrent);
+          inputEl.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') runCurrent();
+          });
+
+          whyBtn.addEventListener('click', () => {
+            whyPanel.style.display = whyPanel.style.display === 'block' ? 'none' : 'block';
+          });
+
+          document.querySelectorAll('.preset-chip').forEach((chip) => {
+            chip.addEventListener('click', () => {
+              const q = chip.getAttribute('data-q');
+              inputEl.value = q;
+              this.processQuery(q);
+            });
+          });
+        },
+
+        processQuery(rawQuery) {
+          const query = (rawQuery || '').trim();
+          if (!query) return;
+
+          try {
+            const parsed = nlpEngine.parse(query);
+            const inference = inferenceEngine.infer(parsed);
+
+            this.update3DTree(inference);
+            this.updateSpatialAlert(inference);
+            this.updateXAIHud(parsed, inference);
+            this.updateWhyHowDrawer(parsed, inference);
+          } catch (err) {
+            console.error('Inference error:', err);
+            document.getElementById('spatial-alert-entity').setAttribute('spatial-alert', {
+              message: `ERROR: ${err.message}`,
+              severity: 'block'
+            });
+          }
+        },
+
+        update3DTree(inference) {
+          Object.keys(kbData.courseGraph || {}).forEach((code) => {
+            const el = document.getElementById(`node-${code.replace(/\s+/g, '-')}`);
+            if (el) el.setAttribute('prereq-node', 'status', 'default');
+          });
+
+          document.querySelectorAll('[data-edge]').forEach((edgeEl) => {
+            edgeEl.setAttribute('line', 'color', '#475569');
+          });
+
+          (inference.prereqTree || []).forEach((item) => {
+            const el = document.getElementById(`node-${item.course.replace(/\s+/g, '-')}`);
+            if (el) el.setAttribute('prereq-node', 'status', item.status);
+
+            (item.prereqs || []).forEach((p) => {
+              const edgeEl = document.querySelector(`[data-edge="${p}->${item.course}"]`);
+              if (edgeEl) {
+                const isFailed = (inference.facts.failedCourses || []).includes(p);
+                edgeEl.setAttribute('line', 'color', isFailed ? '#dc2626' : '#16a34a');
+              }
+            });
+          });
+        },
+
+        updateSpatialAlert(inference) {
+          const action = inference.resolvedAction.action || '';
+          let severity = 'info';
+          if (action.includes('block') || action.includes('reject') || action.includes('retake') || action.includes('mandate')) {
+            severity = 'block';
+          } else if (action.includes('approve') || action.includes('confirm')) {
+            severity = 'approve';
+          } else if (action.includes('warning')) {
+            severity = 'warn';
+          }
+
+          document.getElementById('spatial-alert-entity').setAttribute('spatial-alert', {
+            message: `[${inference.resolvedAction.decision}] ${inference.resolvedAction.message}`,
+            severity
+          });
+        },
+
+        updateXAIHud(parsed, inference) {
+          const tokenStr = (parsed.posTags || [])
+            .filter((t) => !t.isStopWord)
+            .slice(0, 12)
+            .map((t) => `${t.token}[${t.pos}]`)
+            .join(' ');
+
+          const negStr = (parsed.negationFlags || []).length > 0
+            ? `\nNegation Scope: ${parsed.negationFlags.map((n) => `${n.token}(val=${n.valence})`).join(', ')}`
+            : '';
+
+          document.getElementById('xai-tokens-text').setAttribute(
+            'value',
+            `1. TOKENS & POS:\n${tokenStr || 'None'}${negStr}`
+          );
+
+          const e = parsed.entities || {};
+          const nerLines = [
+            e.courses?.length ? `Courses: ${e.courses.join(', ')}` : null,
+            e.examTypes?.length ? `Exam: ${e.examTypes.join(', ')}` : null,
+            e.gpaValues?.length ? `GPA: ${e.gpaValues.join(', ')}` : null,
+            e.markPercentages?.length ? `Marks: ${e.markPercentages.join(', ')}%` : null,
+            e.timelines?.length ? `Timeline: ${e.timelines.join(', ')}` : null,
+            e.medicalOrEmergency ? 'Grounds: Medical/Emergency' : null
+          ].filter(Boolean);
+
+          document.getElementById('xai-ner-text').setAttribute(
+            'value',
+            `2. NER EXTRACTIONS:\n${nerLines.length ? nerLines.join(' | ') : 'No domain entities detected'}`
+          );
+
+          const chainStr = (inference.firedRules || []).length
+            ? inference.firedRules.map((r) => `${r.id}(CF:${r.cf})`).join(' -> ')
+            : 'None';
+
+          document.getElementById('xai-rules-text').setAttribute(
+            'value',
+            `3. FIRED RULE CHAIN:\n${chainStr}\nCONFLICT LOG:\n${inference.conflictLog}`
+          );
+
+          document.getElementById('xai-cf-text').setAttribute(
+            'value',
+            `4. FINAL CF: ${Number(inference.cf).toFixed(2)} | INTENT: ${inference.facts.topIntent}\nCLAUSE: ${inference.explanationChain.clause}`
+          );
+        },
+
+        updateWhyHowDrawer(parsed, inference) {
+          const panel = document.getElementById('why-how-panel');
+          panel.style.display = 'block';
+          const tokensPreview = (parsed.posTags || [])
+            .filter((t) => !t.isStopWord)
+            .map((t) => `<code>${t.token}</code> (${t.pos} -> <em>${t.lemma}</em>)`)
+            .join(', ');
+
+          panel.innerHTML = `
+            <div><strong>PARSED TOKENS:</strong> ${tokensPreview || 'None'}</div>
+            <div><strong>DECISION:</strong> ${inference.resolvedAction.decision} (CF = ${inference.cf})</div>
+            <div><strong>WHY:</strong> ${inference.explanationChain.why}</div>
+            <div><strong>HOW:</strong> ${inference.explanationChain.how}</div>
+            <div><strong>CONFLICT RESOLUTION:</strong> ${inference.conflictLog}</div>
+            <div class="clause-badge">Cited Regulation: ${inference.explanationChain.clause}</div>
+          `;
+        }
+      });
+    }
+
+    const kioskRoot = document.getElementById('kiosk-root');
+    if (kioskRoot && !kioskRoot.components['nlp-kiosk']) {
+      kioskRoot.setAttribute('nlp-kiosk', '');
+    }
+  </script>
+</body>
+</html>
